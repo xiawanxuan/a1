@@ -45,6 +45,15 @@ namespace MarsBase.Terrain
             InitializeComponents();
         }
 
+        private void OnDestroy()
+        {
+            if (terrainMesh != null)
+            {
+                Destroy(terrainMesh);
+                terrainMesh = null;
+            }
+        }
+
         private void Start()
         {
             GenerateTerrain();
@@ -203,6 +212,8 @@ namespace MarsBase.Terrain
 
         public float GetHeightAt(Vector3 worldPosition)
         {
+            if (heightMap == null) return 0f;
+
             Vector3 localPos = transform.InverseTransformPoint(worldPosition);
             float x = localPos.x + terrainWidth / 2f;
             float z = localPos.z + terrainHeight / 2f;
@@ -234,6 +245,8 @@ namespace MarsBase.Terrain
 
         public bool IsSlopeAt(Vector3 worldPosition)
         {
+            if (heightMap == null) return false;
+
             Vector3 localPos = transform.InverseTransformPoint(worldPosition);
             float x = localPos.x + terrainWidth / 2f;
             float z = localPos.z + terrainHeight / 2f;
@@ -247,6 +260,8 @@ namespace MarsBase.Terrain
 
         public float GetResourceRichness(Vector3 worldPosition, ResourceType resourceType)
         {
+            if (resourceMap == null || heightMap == null) return 0f;
+
             Vector3 localPos = transform.InverseTransformPoint(worldPosition);
             float x = localPos.x + terrainWidth / 2f;
             float z = localPos.z + terrainHeight / 2f;

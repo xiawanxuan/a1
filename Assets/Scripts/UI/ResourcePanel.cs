@@ -58,7 +58,7 @@ namespace MarsBase.UI
         {
             if (ResourceManager.Instance != null)
             {
-                ResourceManager.Instance.OnResourceChanged += HandleResourceChanged;
+                ResourceManager.Instance.OnResourcesUpdated += HandleResourcesUpdated;
             }
         }
 
@@ -66,16 +66,13 @@ namespace MarsBase.UI
         {
             if (ResourceManager.Instance != null)
             {
-                ResourceManager.Instance.OnResourceChanged -= HandleResourceChanged;
+                ResourceManager.Instance.OnResourcesUpdated -= HandleResourcesUpdated;
             }
         }
 
-        private void HandleResourceChanged(ResourceType type, float amount)
+        private void HandleResourcesUpdated()
         {
-            if (resourceItems.ContainsKey(type))
-            {
-                UpdateResourceDisplay(type);
-            }
+            RefreshAll();
         }
 
         private void UpdateResourceDisplay(ResourceType type)

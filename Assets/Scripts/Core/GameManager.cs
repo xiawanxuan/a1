@@ -33,6 +33,18 @@ namespace MarsBase.Core
             CurrentSol = startingSol;
         }
 
+        private void OnDestroy()
+        {
+            OnSolChanged = null;
+            OnDayProgressUpdated = null;
+            OnPauseStateChanged = null;
+
+            if (Instance == this)
+            {
+                Instance = null;
+            }
+        }
+
         private void Update()
         {
             if (isPaused) return;

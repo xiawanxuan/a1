@@ -75,7 +75,16 @@ namespace MarsBase.UI
 
         private void Update()
         {
-            if (selectedBuilding != null && selectedBuilding.IsConstructing)
+            if (selectedBuilding == null || selectedBuilding.gameObject == null)
+            {
+                if (selectedBuilding != null)
+                {
+                    HandleDeselected();
+                }
+                return;
+            }
+
+            if (selectedBuilding.IsConstructing)
             {
                 UpdateConstructionProgress();
             }
@@ -109,6 +118,7 @@ namespace MarsBase.UI
         private void UpdateDisplay()
         {
             if (selectedBuilding == null) return;
+            if (selectedBuilding.data == null) return;
 
             BuildingData data = selectedBuilding.data;
 
@@ -134,6 +144,7 @@ namespace MarsBase.UI
 
         private string GetStatusText()
         {
+            if (selectedBuilding == null) return "未知";
             return selectedBuilding.state switch
             {
                 BuildingState.Active => "运行中",
@@ -205,6 +216,7 @@ namespace MarsBase.UI
         private void UpdateUpgradeButton()
         {
             if (upgradeButton == null) return;
+            if (selectedBuilding == null || selectedBuilding.data == null) return;
 
             bool canUpgrade = selectedBuilding.CanUpgrade() && selectedBuilding.IsActive;
             upgradeButton.interactable = canUpgrade;

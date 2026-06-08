@@ -53,6 +53,45 @@ namespace MarsBase.Survival
 
         private void Start()
         {
+            SubscribeToEvents();
+            RecalculateMaxPopulation();
+        }
+
+        private void SubscribeToEvents()
+        {
+            if (Buildings.BuildingManager.Instance != null)
+            {
+                Buildings.BuildingManager.Instance.OnBuildingCreated += HandleBuildingCreated;
+                Buildings.BuildingManager.Instance.OnBuildingRemoved += HandleBuildingRemoved;
+            }
+        }
+
+        private void OnDestroy()
+        {
+            if (Buildings.BuildingManager.Instance != null)
+            {
+                Buildings.BuildingManager.Instance.OnBuildingCreated -= HandleBuildingCreated;
+                Buildings.BuildingManager.Instance.OnBuildingRemoved -= HandleBuildingRemoved;
+            }
+
+            OnPopulationChanged = null;
+            OnMaxPopulationChanged = null;
+            OnVitalsChanged = null;
+            OnGameOver = null;
+
+            if (Instance == this)
+            {
+                Instance = null;
+            }
+        }
+
+        private void HandleBuildingCreated(Buildings.Building building)
+        {
+            RecalculateMaxPopulation();
+        }
+
+        private void HandleBuildingRemoved(Buildings.Building building)
+        {
             RecalculateMaxPopulation();
         }
 
@@ -167,11 +206,15 @@ namespace MarsBase.Survival
 
             if (Buildings.BuildingManager.Instance != null)
             {
-                foreach (Buildings.Building building in Buildings.BuildingManager.Instance.GetAllBuildings())
+                List<Buildings.Building> buildings = Buildings.BuildingManager.Instance.GetAllBuildings();
+                if (buildings != null)
                 {
-                    if (building.IsActive)
+                    foreach (Buildings.Building building in buildings)
                     {
-                        newMax += building.GetPopulationCapacity();
+                        if (building != null && building.IsActive && building.data != null)
+                        {
+                            newMax += building.GetPopulationCapacity();
+                        }
                     }
                 }
             }

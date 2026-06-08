@@ -34,6 +34,18 @@ namespace MarsBase.Input
             Instance = this;
         }
 
+        private void OnDestroy()
+        {
+            OnBuildingSelected = null;
+            OnDeselected = null;
+            OnGroundClicked = null;
+
+            if (Instance == this)
+            {
+                Instance = null;
+            }
+        }
+
         private void Start()
         {
             if (mainCamera == null)

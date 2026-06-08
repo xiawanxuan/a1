@@ -17,11 +17,17 @@ namespace MarsBase.Buildings
         [Header("建造模式")]
         public GameObject placementGhostPrefab;
 
-        private Building currentBuilding;
         private BuildingData placingBuildingData;
         private GameObject placementGhost;
         private int placementRotation = 0;
         private bool isInBuildMode = false;
+
+        private Material validGhostMaterial;
+        private Material invalidGhostMaterial;
+        private bool materialsInitialized = false;
+
+        private List<Building> buildingsCache = new List<Building>();
+        private bool cacheDirty = true;
 
         public System.Action<Building> OnBuildingCreated;
         public System.Action<Building> OnBuildingRemoved;
@@ -38,24 +44,99 @@ namespace MarsBase.Buildings
                 return;
             }
             Instance = this;
+            InitializeMaterials();
+        }
+
+        private void OnDestroy()
+        {
+            CleanupGhostMaterials();
+
+            if (placementGhost != null)
+            {
+                Destroy(placementGhost);
+                placementGhost = null;
+            }
+
+            OnBuildingCreated = null;
+            OnBuildingRemoved = null;
+            OnBuildModeChanged = null;
+
+            if (Instance == this)
+            {
+                Instance = null;
+            }
+        }
+
+        private void InitializeMaterials()
+        {
+            if (materialsInitialized) return;
+
+            Shader standardShader = Shader.Find("Standard");
+            if (standardShader == null)
+            {
+                standardShader = Shader.Find("Diffuse");
+            }
+
+            validGhostMaterial = new Material(standardShader);
+            validGhostMaterial.color = new Color(0f, 1f, 0f, 0.5f);
+            SetupTransparentMaterial(validGhostMaterial);
+
+            invalidGhostMaterial = new Material(standardShader);
+            invalidGhostMaterial.color = new Color(1f, 0f, 0f, 0.5f);
+            SetupTransparentMaterial(invalidGhostMaterial);
+
+            materialsInitialized = true;
+        }
+
+        private void SetupTransparentMaterial(Material mat)
+        {
+            if (mat == null) return;
+
+            mat.SetFloat("_Mode", 3);
+            mat.SetInt("_SrcBlend", (int)UnityEngine.Rendering.BlendMode.SrcAlpha);
+            mat.SetInt("_DstBlend", (int)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
+            mat.SetInt("_ZWrite", 0);
+            mat.DisableKeyword("_ALPHATEST_ON");
+            mat.EnableKeyword("_ALPHABLEND_ON");
+            mat.DisableKeyword("_ALPHAPREMULTIPLY_ON");
+            mat.renderQueue = 3000;
+        }
+
+        private void CleanupGhostMaterials()
+        {
+            if (validGhostMaterial != null)
+            {
+                Destroy(validGhostMaterial);
+                validGhostMaterial = null;
+            }
+            if (invalidGhostMaterial != null)
+            {
+                Destroy(invalidGhostMaterial);
+                invalidGhostMaterial = null;
+            }
+            materialsInitialized = false;
         }
 
         public BuildingData GetBuildingData(BuildingType type)
         {
-            return allBuildingData.Find(b => b.type == type);
+            if (allBuildingData == null) return null;
+            return allBuildingData.Find(b => b != null && b.type == type);
         }
 
         public List<Building> GetAllBuildings()
         {
-            return BuildingGrid.Instance != null ? BuildingGrid.Instance.GetAllBuildings() : new List<Building>();
+            if (BuildingGrid.Instance == null) return new List<Building>();
+            return BuildingGrid.Instance.GetAllBuildings();
         }
 
         public int GetBuildingCount(BuildingType type)
         {
             int count = 0;
-            foreach (Building b in GetAllBuildings())
+            List<Building> buildings = GetAllBuildings();
+            foreach (Building b in buildings)
             {
-                if (b.data.type == type && b.IsActive) count++;
+                if (b != null && b.data != null && b.data.type == type && b.IsActive)
+                    count++;
             }
             return count;
         }
@@ -63,7 +144,13 @@ namespace MarsBase.Buildings
         public void StartBuildMode(BuildingType buildingType)
         {
             BuildingData data = GetBuildingData(buildingType);
-            if (data == null) return;
+            if (data == null)
+            {
+                Debug.LogWarning($"Building type {buildingType} not found!");
+                return;
+            }
+
+            CancelBuildMode();
 
             placingBuildingData = data;
             placementRotation = 0;
@@ -75,6 +162,8 @@ namespace MarsBase.Buildings
 
         public void CancelBuildMode()
         {
+            if (!isInBuildMode) return;
+
             isInBuildMode = false;
             placingBuildingData = null;
 
@@ -92,7 +181,10 @@ namespace MarsBase.Buildings
             if (placementGhost != null)
             {
                 Destroy(placementGhost);
+                placementGhost = null;
             }
+
+            if (placingBuildingData == null) return;
 
             if (placingBuildingData.prefab != null)
             {
@@ -105,49 +197,60 @@ namespace MarsBase.Buildings
             else
             {
                 placementGhost = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                Collider collider = placementGhost.GetComponent<Collider>();
+                if (collider != null)
+                {
+                    Destroy(collider);
+                }
             }
 
-            SetGhostMaterial(placementGhost, false);
+            if (placementGhost != null)
+            {
+                placementGhost.name = "PlacementGhost";
+
+                Collider[] colliders = placementGhost.GetComponentsInChildren<Collider>();
+                foreach (Collider col in colliders)
+                {
+                    Destroy(col);
+                }
+
+                SetGhostMaterial(false);
+            }
         }
 
-        private void SetGhostMaterial(GameObject ghost, bool valid)
+        private void SetGhostMaterial(bool valid)
         {
-            Renderer[] renderers = ghost.GetComponentsInChildren<Renderer>();
-            Color color = valid ? Color.green * 0.7f : Color.red * 0.7f;
+            if (placementGhost == null) return;
+            if (!materialsInitialized) InitializeMaterials();
+
+            Renderer[] renderers = placementGhost.GetComponentsInChildren<Renderer>();
+            Material targetMaterial = valid ? validGhostMaterial : invalidGhostMaterial;
 
             foreach (Renderer renderer in renderers)
             {
-                Material mat = new Material(renderer.material);
-                mat.color = color;
-                mat.SetFloat("_Mode", 3);
-                mat.SetInt("_SrcBlend", (int)UnityEngine.Rendering.BlendMode.SrcAlpha);
-                mat.SetInt("_DstBlend", (int)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
-                mat.SetInt("_ZWrite", 0);
-                mat.DisableKeyword("_ALPHATEST_ON");
-                mat.EnableKeyword("_ALPHABLEND_ON");
-                mat.DisableKeyword("_ALPHAPREMULTIPLY_ON");
-                mat.renderQueue = 3000;
-                mat.color = color;
-                renderer.material = mat;
+                if (renderer == null) continue;
+                renderer.sharedMaterial = targetMaterial;
             }
         }
 
         public void UpdatePlacement(Vector3 worldPosition)
         {
-            if (!isInBuildMode || BuildingGrid.Instance == null) return;
+            if (!isInBuildMode || BuildingGrid.Instance == null || placementGhost == null)
+                return;
+            if (placingBuildingData == null) return;
 
             Vector2Int gridPos = BuildingGrid.Instance.WorldToGrid(worldPosition);
             Vector3 worldPos = BuildingGrid.Instance.GridToWorld(gridPos);
 
-            if (placementGhost != null)
-            {
-                placementGhost.transform.position = worldPos;
-                placementGhost.transform.rotation = Quaternion.Euler(0, placementRotation * 90, 0);
+            placementGhost.transform.position = worldPos;
+            placementGhost.transform.rotation = Quaternion.Euler(0, placementRotation * 90, 0);
 
-                Vector2Int size = GetRotatedSize(placingBuildingData.size, placementRotation);
-                bool canPlace = BuildingGrid.Instance.CanPlaceBuilding(gridPos, size, placingBuildingData.requiresFlatGround);
-                SetGhostMaterial(placementGhost, canPlace);
-            }
+            Vector2Int size = GetRotatedSize(placingBuildingData.size, placementRotation);
+            bool canPlace = BuildingGrid.Instance.CanPlaceBuilding(gridPos, size, placingBuildingData.requiresFlatGround)
+                           && ResourceManager.Instance != null
+                           && ResourceManager.Instance.HasResources(placingBuildingData.buildCost);
+
+            SetGhostMaterial(canPlace);
         }
 
         public void RotatePlacement()
@@ -168,6 +271,7 @@ namespace MarsBase.Buildings
         {
             if (!isInBuildMode || placingBuildingData == null) return false;
             if (BuildingGrid.Instance == null) return false;
+            if (ResourceManager.Instance == null) return false;
 
             Vector2Int gridPos = BuildingGrid.Instance.WorldToGrid(worldPosition);
             Vector2Int size = GetRotatedSize(placingBuildingData.size, placementRotation);
@@ -178,7 +282,8 @@ namespace MarsBase.Buildings
             if (!ResourceManager.Instance.HasResources(placingBuildingData.buildCost))
                 return false;
 
-            ResourceManager.Instance.SpendResources(placingBuildingData.buildCost);
+            if (!ResourceManager.Instance.SpendResources(placingBuildingData.buildCost))
+                return false;
 
             GameObject buildingObj = new GameObject(placingBuildingData.displayName);
             if (buildingsParent != null)
@@ -191,51 +296,93 @@ namespace MarsBase.Buildings
             building.transform.position = buildPos;
             building.transform.rotation = Quaternion.Euler(0, placementRotation * 90, 0);
 
-            BuildingGrid.Instance.PlaceBuilding(building, gridPos);
+            building.OnBuildingDestroyed += HandleBuildingDestroyed;
 
+            if (!BuildingGrid.Instance.PlaceBuilding(building, gridPos))
+            {
+                building.OnBuildingDestroyed -= HandleBuildingDestroyed;
+                Destroy(buildingObj);
+                return false;
+            }
+
+            cacheDirty = true;
             OnBuildingCreated?.Invoke(building);
 
             return true;
         }
 
+        private void HandleBuildingDestroyed(Building building)
+        {
+            if (building != null)
+            {
+                building.OnBuildingDestroyed -= HandleBuildingDestroyed;
+            }
+            cacheDirty = true;
+            OnBuildingRemoved?.Invoke(building);
+        }
+
         public void DemolishBuilding(Building building)
         {
             if (building == null) return;
+            if (building.data == null) return;
 
-            foreach (ResourceAmount cost in building.data.buildCost)
+            if (ResourceManager.Instance != null && building.data.buildCost != null)
             {
-                ResourceManager.Instance.AddResource(cost.type, cost.amount * 0.5f);
+                foreach (ResourceAmount cost in building.data.buildCost)
+                {
+                    if (cost == null) continue;
+                    ResourceManager.Instance.AddResource(cost.type, cost.amount * 0.5f);
+                }
             }
 
-            BuildingGrid.Instance?.RemoveBuilding(building);
-            OnBuildingRemoved?.Invoke(building);
             building.DestroyBuilding();
+            cacheDirty = true;
         }
 
         public bool UpgradeBuilding(Building building)
         {
-            if (building == null || !building.CanUpgrade()) return false;
-
-            int nextLevel = building.currentLevel + 1;
-            BuildingUpgrade upgrade = building.data.upgrades.Find(u => u.level == nextLevel);
-
-            if (upgrade == null) return false;
-            if (!ResourceManager.Instance.HasResources(upgrade.cost)) return false;
-
-            ResourceManager.Instance.SpendResources(upgrade.cost);
-            building.StartUpgrade();
-
-            return true;
+            if (building == null) return false;
+            return building.StartUpgrade();
         }
 
         public List<BuildingType> GetAvailableBuildingTypes()
         {
             List<BuildingType> types = new List<BuildingType>();
+            if (allBuildingData == null) return types;
+
             foreach (BuildingData data in allBuildingData)
             {
-                types.Add(data.type);
+                if (data != null)
+                {
+                    types.Add(data.type);
+                }
             }
             return types;
+        }
+
+        public void ClearAllBuildings()
+        {
+            List<Building> buildings = GetAllBuildings();
+            foreach (Building building in buildings)
+            {
+                if (building != null)
+                {
+                    building.OnBuildingDestroyed -= HandleBuildingDestroyed;
+                    Destroy(building.gameObject);
+                }
+            }
+
+            if (BuildingGrid.Instance != null)
+            {
+                for (int x = 0; x < BuildingGrid.Instance.width; x++)
+                {
+                    for (int z = 0; z < BuildingGrid.Instance.height; z++)
+                    {
+                    }
+                }
+            }
+
+            cacheDirty = true;
         }
     }
 }
