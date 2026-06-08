@@ -15,7 +15,8 @@ namespace MarsBase.Resources
         Food,
         Energy,
         BuildingMaterials,
-        Electronics
+        Electronics,
+        Credits
     }
 
     public enum ResourceCategory
@@ -46,6 +47,7 @@ namespace MarsBase.Resources
                 ResourceType.Energy => "能源",
                 ResourceType.BuildingMaterials => "建材",
                 ResourceType.Electronics => "电子元件",
+                ResourceType.Credits => "信用点",
                 _ => type.ToString()
             };
         }
@@ -73,6 +75,7 @@ namespace MarsBase.Resources
                 ResourceType.Oxygen => ResourceCategory.Vital,
                 ResourceType.Food => ResourceCategory.Vital,
                 ResourceType.Energy => ResourceCategory.Energy,
+                ResourceType.Credits => ResourceCategory.Energy,
                 _ => ResourceCategory.Raw
             };
         }

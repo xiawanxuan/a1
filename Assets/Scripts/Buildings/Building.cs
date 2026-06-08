@@ -1,6 +1,7 @@
 using UnityEngine;
 using System.Collections.Generic;
 using MarsBase.Resources;
+using MarsBase.Settings;
 
 namespace MarsBase.Buildings
 {
@@ -371,7 +372,12 @@ namespace MarsBase.Buildings
 
         public float GetBuildTime()
         {
-            return data != null ? data.buildTime : 10f;
+            float time = data != null ? data.buildTime : 10f;
+            if (DifficultyManager.Instance != null)
+            {
+                time *= DifficultyManager.Instance.BuildTimeMultiplier;
+            }
+            return time;
         }
 
         public float GetCurrentBuildTime()
@@ -394,7 +400,13 @@ namespace MarsBase.Buildings
             {
                 upgrade = data.upgrades.Find(u => u != null && u.level == targetLevel);
             }
-            return upgrade != null ? upgrade.buildTime : data.buildTime;
+            float time = upgrade != null ? upgrade.buildTime : data.buildTime;
+
+            if (DifficultyManager.Instance != null)
+            {
+                time *= DifficultyManager.Instance.BuildTimeMultiplier;
+            }
+            return time;
         }
 
         public bool CanUpgrade()
@@ -681,6 +693,28 @@ namespace MarsBase.Buildings
             }
             cachedEnergyProduction = Mathf.Max(0f, eProd);
             cachedEnergyConsumption = Mathf.Max(0f, eCons);
+
+            if (DifficultyManager.Instance != null)
+            {
+                for (int i = 0; i < cachedProduction.Length; i++)
+                {
+                    if (cachedProduction[i] != null)
+                    {
+                        cachedProduction[i].amount *= DifficultyManager.Instance.ProductionMultiplier;
+                    }
+                }
+
+                for (int i = 0; i < cachedConsumption.Length; i++)
+                {
+                    if (cachedConsumption[i] != null)
+                    {
+                        cachedConsumption[i].amount *= DifficultyManager.Instance.ConsumptionMultiplier;
+                    }
+                }
+
+                cachedEnergyProduction *= DifficultyManager.Instance.ProductionMultiplier;
+                cachedEnergyConsumption *= DifficultyManager.Instance.ConsumptionMultiplier;
+            }
 
             cacheDirty = false;
         }

@@ -61,6 +61,7 @@ namespace MarsBase.Settings
     {
         Easy,
         Normal,
-        Hard
+        Hard,
+        Brutal
     }
 }

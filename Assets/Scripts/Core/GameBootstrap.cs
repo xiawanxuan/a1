@@ -406,7 +406,8 @@ namespace MarsBase.Core
                 new ResourceAmount { type = ResourceType.Food, amount = 100, cap = 300 },
                 new ResourceAmount { type = ResourceType.Energy, amount = 100, cap = 500 },
                 new ResourceAmount { type = ResourceType.BuildingMaterials, amount = 50, cap = 300 },
-                new ResourceAmount { type = ResourceType.Electronics, amount = 20, cap = 200 }
+                new ResourceAmount { type = ResourceType.Electronics, amount = 20, cap = 200 },
+                new ResourceAmount { type = ResourceType.Credits, amount = 500, cap = 10000 }
             };
         }
 

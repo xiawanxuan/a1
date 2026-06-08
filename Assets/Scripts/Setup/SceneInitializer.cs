@@ -8,6 +8,9 @@ using MarsBase.Camera;
 using MarsBase.Input;
 using MarsBase.Survival;
 using MarsBase.Environment;
+using MarsBase.Settings;
+using MarsBase.Trade;
+using MarsBase.Diplomacy;
 
 namespace MarsBase.Setup
 {
@@ -31,6 +34,9 @@ namespace MarsBase.Setup
         public PlayerInput playerInput;
         public SurvivalManager survivalManager;
         public DayNightCycle dayNightCycle;
+        public DifficultyManager difficultyManager;
+        public TradeManager tradeManager;
+        public DiplomacyManager diplomacyManager;
 
         [Header("设置")]
         public bool autoInitialize = true;
@@ -121,6 +127,36 @@ namespace MarsBase.Setup
             else
             {
                 survivalManager = SurvivalManager.Instance;
+            }
+
+            if (DifficultyManager.Instance == null)
+            {
+                GameObject dmObj = new GameObject("DifficultyManager");
+                difficultyManager = dmObj.AddComponent<DifficultyManager>();
+            }
+            else
+            {
+                difficultyManager = DifficultyManager.Instance;
+            }
+
+            if (TradeManager.Instance == null)
+            {
+                GameObject tmObj = new GameObject("TradeManager");
+                tradeManager = tmObj.AddComponent<TradeManager>();
+            }
+            else
+            {
+                tradeManager = TradeManager.Instance;
+            }
+
+            if (DiplomacyManager.Instance == null)
+            {
+                GameObject dipObj = new GameObject("DiplomacyManager");
+                diplomacyManager = dipObj.AddComponent<DiplomacyManager>();
+            }
+            else
+            {
+                diplomacyManager = DiplomacyManager.Instance;
             }
         }
 

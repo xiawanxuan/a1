@@ -1,5 +1,6 @@
 using UnityEngine;
 using MarsBase.Resources;
+using MarsBase.Settings;
 
 namespace MarsBase.Survival
 {
@@ -109,20 +110,23 @@ namespace MarsBase.Survival
         {
             if (ResourceManager.Instance == null) return;
 
+            float difficultyConsumptionMult = DifficultyManager.Instance != null ?
+                DifficultyManager.Instance.ConsumptionMultiplier : 1f;
+
             float oxygenProduction = ResourceManager.Instance.GetProductionRate(ResourceType.Oxygen);
-            float oxygenConsumption = currentPopulation * oxygenPerPerson;
+            float oxygenConsumption = currentPopulation * oxygenPerPerson * difficultyConsumptionMult;
             oxygenAccumulator += (oxygenProduction - oxygenConsumption) * Time.deltaTime;
             oxygenLevel = Mathf.Clamp(oxygenLevel + oxygenAccumulator * 0.1f, 0, 100);
             oxygenAccumulator = Mathf.Clamp(oxygenAccumulator, -1f, 1f);
 
             float waterProduction = ResourceManager.Instance.GetProductionRate(ResourceType.Water);
-            float waterConsumption = currentPopulation * waterPerPerson;
+            float waterConsumption = currentPopulation * waterPerPerson * difficultyConsumptionMult;
             waterAccumulator += (waterProduction - waterConsumption) * Time.deltaTime;
             waterLevel = Mathf.Clamp(waterLevel + waterAccumulator * 0.1f, 0, 100);
             waterAccumulator = Mathf.Clamp(waterAccumulator, -1f, 1f);
 
             float foodProduction = ResourceManager.Instance.GetProductionRate(ResourceType.Food);
-            float foodConsumption = currentPopulation * foodPerPerson;
+            float foodConsumption = currentPopulation * foodPerPerson * difficultyConsumptionMult;
             foodAccumulator += (foodProduction - foodConsumption) * Time.deltaTime;
             foodLevel = Mathf.Clamp(foodLevel + foodAccumulator * 0.1f, 0, 100);
             foodAccumulator = Mathf.Clamp(foodAccumulator, -1f, 1f);
